@@ -21,9 +21,8 @@ def run_savings_projection(age: int, weekly_payments: float, growth_rate: float,
             Defaults to growth_rate, so the comparison is between two
             products, not two growth rates.
 
-    Not modelled: income tax on pension withdrawals (25% tax-free, the rest
-    taxed at your rate in retirement), which would favour the LISA, and
-    employer pension contributions, which would favour the pension.
+    Not modelled: income tax on pension withdrawals or employer
+    contributions. One relief rate applies to the full payment.
 
     Returns:
         A pandas DataFrame with 'Age', 'LISA Value' and 'Pension Value'.

@@ -54,7 +54,7 @@ try:
         max_value=49,   
         value=25,  
         step=1,  
-        help="You must be under 50 to open/contribute to a LISA."  
+        help="Make your first LISA payment before 40. From 40 to 49 this assumes an existing account."
     )  
       
     weekly_payments = st.sidebar.number_input(  
@@ -91,6 +91,9 @@ comparison_df = run_savings_projection(
     growth_rate=growth_rate,
     relief_rate=pension_relief_rate(income_pre_tax),
 )
+st.caption("The model charges 1% a year on the LISA only, starting after the first deposit. "
+           "It applies one pension relief rate to the whole payment and assumes all relief is reinvested. "
+           "This can overstate the pension if payments cross tax bands or exceed relief limits.")
 if weekly_payments * 52 > LISA_ANNUAL_CAP:
     st.info("A LISA takes at most £4,000 a year (£76.92 a week), so the LISA "
             "line counts only the first £4,000 a year; the pension line counts "
@@ -119,4 +122,4 @@ with tab3:
 
 # Footer  
 st.markdown("---")  
-st.caption("Note: Tax calculations are estimates based on standard 2025/26 UK rates (England/NI) and do not include specific factors like student loans, council tax, or specific tax codes. All savings projections assume contributions are made from post-tax income, and don't include tax on pension withdrawals, which would favour the LISA.")
+st.caption("Note: Tax calculations are estimates based on standard 2025/26 UK rates (England/NI) and do not include specific factors like student loans, council tax, or specific tax codes. All savings projections assume contributions are made from post-tax income, and don't include tax on pension withdrawals, which could favour the LISA.")

@@ -17,9 +17,9 @@ The model's run for a basic-rate taxpayer (£30,000 a year), aged 25, paying £4
 - **LISA:** £240,471 at 60.
 - **Pension:** £308,231 at 60, £67,760 ahead.
 - **Why the gap:** the model charges a 1% yearly fee on the LISA and none on the pension. Without that fee, both reach £308,231.
-- **Left out:** income tax on pension withdrawals (25% tax-free, the rest taxed at your rate in retirement) would narrow the gap, and an employer's pension contributions would widen it.
+- **Left out:** income tax on pension withdrawals could narrow the gap, and an employer's pension contributions would widen it.
 
-For higher-rate taxpayers the pension pulls ahead on relief alone: 40% relief adds 67% to each pound paid in, against the LISA's 25% (see the scenarios below). The Streamlit app runs the same model on your own income, age, payments and growth rate.
+If the entire contribution qualifies for higher-rate relief, 40% relief adds 67% to each pound paid in, against the LISA's 25% (see the scenarios below). The Streamlit app runs the same model on your own income, age, payments and growth rate.
 
 ### Correction, December 2026
 
@@ -28,10 +28,10 @@ An earlier version of this README said a LISA comes out £419,067 (112.8%) ahead
 ### Assumptions
 
 - **Growth:** the same yearly rate for the LISA and the pension (you set it in the app).
-- **LISA:** payments up to £4,000 a year get the 25% bonus (at most £1,000); anything above £4,000 isn't counted in the LISA. A 1% yearly fee is taken off the LISA.
-- **Pension:** relief at your marginal income tax rate (20%, 40% or 45%), and at least 20%, as relief-at-source schemes add for non-taxpayers. No fee. In the £100,000 to £125,140 taper the real rate is 60%; the model uses 40%.
-- **Both:** payments every year from your next birthday until 50, then growth only until 60. No inflation adjustment.
-- **Not modelled:** tax on pension withdrawals, employer contributions, salary sacrifice, the LISA's 25% early withdrawal charge, and the £3,600 cap on relief for non-taxpayers.
+- **LISA:** payments up to £4,000 a year get the 25% bonus (at most £1,000); anything above £4,000 isn't counted in the LISA. The first deposit has no fee. Every subsequent year the model deducts 1% after growth and any new deposit.
+- **Pension:** relief at your marginal income tax rate (20%, 40% or 45%), and at least 20%, as relief-at-source schemes add for non-taxpayers. No fee. The model applies one rate even if the payment crosses bands. It uses 40% in the allowance taper and ignores any restored allowance.
+- **Both:** each birthday records the previous year’s 52 payments as one deposit. The last deposit at age 50 represents the year aged 49. Growth then continues until 60. No inflation adjustment.
+- **Not modelled:** tax on pension withdrawals, employer contributions, salary sacrifice, the LISA's 25% early withdrawal charge, and pension earnings limits and annual allowances.
 
 ---
 
@@ -66,7 +66,7 @@ I began by gathering verifiable data from official sources:
 - **LISA Rules** (HMRC guidelines):
   - Annual contribution cap: £4,000
   - Government bonus: 25% (up to £1,000 free per year)
-  - Contribution age limit: 18-50
+  - [LISA rules](https://www.gov.uk/lifetime-isa) require a first payment from age 18 and before age 40. Payments stop at 50.
 
 **2. Prototyping in Excel**
 
@@ -112,45 +112,19 @@ After refining the model and receiving encouragement from my mentor, I built thi
 
 The goal: make this simple yet powerful tool accessible to everyone, not just those familiar with Python or data analysis.
 
-## What the rules mean for each taxpayer
+## How to read the comparison
 
-These follow from the tax rules. The model's own figures are in the example scenarios below.
+A £100 gross pension contribution costs £80 at 20% relief or £60 if all of it qualifies for 40% relief and the extra relief is claimed. The model assumes all relief goes into the pot. In practice the amount eligible for the higher rate depends on how much income was taxed at that rate. See [HMRC's pension relief guidance](https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief).
 
-### Higher-rate taxpayers (over £50,270)
-**Recommendation**: Balance between LISA and pension contributions
-
-**Why?**
-- Pensions offer 40-45% tax relief (claimable via self-assessment per HMRC)
-- Higher tax relief often outweighs the 25% LISA bonus
-- Consider maxing out LISA (£4,000/year) for the guaranteed bonus, then prioritizing pension
-- The tax relief on pensions becomes increasingly valuable at higher income levels
-
-**Example**: A £100 pension contribution only costs you £60 (or even £55 at additional rate)
-
-### Basic-rate taxpayers (up to £50,270)
-**In the model**: the two get the same 25% uplift, so fees and withdrawal tax decide it
-
-**Why?**
-- The 25% LISA bonus and 20% basic-rate pension relief both turn £80 into £100
-- LISA withdrawals are completely tax-free at 60
-- Pension withdrawals are subject to income tax (25% tax-free, then marginal rate)
-- Greater flexibility with LISA for first-time home purchase
-
-**Example**: £4,000 LISA contribution becomes £5,000 immediately with government bonus
-
-### Other things that matter
-- **Volatility matters**: Stocks-and-shares LISAs can achieve higher returns but come with risk
-- **Time horizon**: The earlier you start, the more compound growth amplifies differences
-- **Tax rate changes**: If you expect your tax rate to drop in retirement, pensions become more attractive
-- **Flexibility**: LISAs offer more liquidity for first-time home purchases (up to £450,000)
+The balances are before withdrawal tax. Above the LISA cap the pension gets a larger share of the budget. The model leaves the remaining cash out of the LISA balance. It cannot tell you which product to choose.
 
 ## Features
 
 ### Tax calculation
-- **Accurate UK Tax Bands**: Uses 2025/26 tax rates for England, Wales, and Northern Ireland
+- **Accurate UK Tax Bands**: Uses 2025/26 tax rates for England and Northern Ireland
 - **Personal Allowance Tapering**: Automatically calculates PA erosion for high earners (£100,000+)
-- **National Insurance**: Includes both primary and secondary NI thresholds
-- **Effective Tax Rate**: Displays your true tax burden as a percentage
+- **National Insurance**: Estimates employee contributions using annual thresholds
+- **Effective Tax Rate**: Shows income tax plus employee NI divided by gross pay
 - **Visual Breakdown**: Interactive pie chart showing income distribution
 
 ### Savings projection
@@ -186,7 +160,7 @@ The calculator implements the UK tax system with the following bands (2025/26):
 - Personal Allowance reduces by £1 for every £2 earned over £100,000
 - National Insurance: 8% on £12,571-£50,270, then 2% above
 - The bands apply to taxable income, so the basic-rate band stays £37,700 when the allowance tapers
-- Uses the rates for England, Wales and Northern Ireland (Scotland has its own)
+- Uses the rates for England and Northern Ireland (Scotland has its own)
 
 ### LISA calculation
 A Lifetime ISA is designed for first-time homebuyers and retirement savings:
@@ -314,12 +288,12 @@ Figures from the model at 60, after the December 2026 fixes.
 - Weekly Contribution: £50
 - Expected growth: 5%
 
-**Result**: LISA £196,192, pension £252,663. Both get the same 25% uplift, so the gap is the 1% fee the model charges the LISA. Tax on pension withdrawals, not modelled, would narrow it.
+**Result**: LISA £196,192, pension £252,663. Both get the same 25% uplift, so the gap is the 1% fee the model charges the LISA. Tax on pension withdrawals, not modelled, could narrow it.
 
 #### Scenario 2: higher-rate taxpayer
 - Income: £75,000
 - Age: 30
-- Weekly Contribution: £76.92 (max LISA)
+- Weekly Contribution: £76.92 (£3,999.84 per year)
 - Expected growth: 6%
 
 **Result**: LISA £263,609, pension £439,165. 40% relief adds 67% to each pound paid in, against the LISA's 25%.
@@ -390,7 +364,7 @@ FEE_FACTOR = 0.99            # 1% yearly fee, LISA only
 - Inflation adjustments
 - Future changes in tax policy or rates
 - Employer pension contributions (beyond tax relief)
-- Income tax on pension withdrawals (25% tax-free, the rest taxed at your rate in retirement), which would favour the LISA
+- Income tax on pension withdrawals, which could favour the LISA
 - Pension fees (the model takes a 1% yearly fee from the LISA only)
 - LISA withdrawal penalties (25% if withdrawn before 60 for non-qualifying reasons)
 
