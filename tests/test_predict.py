@@ -38,11 +38,24 @@ def test_pension_counts_payments_above_the_lisa_cap():
     assert row["Pension Value"] == pytest.approx(5_200 / 0.8)
 
 
-def test_same_growth_for_both_by_default():
-    default = run_savings_projection(26, WEEKLY_4000, 0.05, 0.20)
-    explicit = run_savings_projection(26, WEEKLY_4000, 0.05, 0.20,
-                                      pension_growth_rate=0.05)
+def test_pension_grows_at_4_percent_by_default():
+    default = run_savings_projection(26, WEEKLY_4000, 0.07, 0.20)
+    explicit = run_savings_projection(26, WEEKLY_4000, 0.07, 0.20,
+                                      pension_growth_rate=0.04)
     assert default.equals(explicit)
+
+
+def test_each_account_uses_its_own_growth_rate():
+    # Second birthday: LISA (5,000 x 1.07 + 5,000) x 0.99, pension 5,000 x 1.04 + 5,000.
+    df = run_savings_projection(26, WEEKLY_4000, 0.07, 0.20, pension_growth_rate=0.04)
+    assert df["LISA Value"].iloc[1] == pytest.approx(10_246.50)
+    assert df["Pension Value"].iloc[1] == pytest.approx(10_200)
+
+
+def test_same_rates_leave_only_the_fee_between_them():
+    df = run_savings_projection(26, WEEKLY_4000, 0.04, 0.20, pension_growth_rate=0.04)
+    assert df["LISA Value"].iloc[0] == pytest.approx(df["Pension Value"].iloc[0])
+    assert df["LISA Value"].iloc[-1] < df["Pension Value"].iloc[-1]
 
 
 def test_projection_runs_to_60():

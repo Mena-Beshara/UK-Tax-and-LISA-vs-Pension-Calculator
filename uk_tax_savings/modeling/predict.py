@@ -1,25 +1,25 @@
 import pandas as pd
 from uk_tax_savings.config import (
     LISA_ANNUAL_CAP, LISA_BONUS_FACTOR, WEEKS_IN_YEAR, FEE_FACTOR,
+    PENSION_GROWTH_DEFAULT,
 )
 
 
 def run_savings_projection(age: int, weekly_payments: float, growth_rate: float,
                            relief_rate: float,
-                           pension_growth_rate: float | None = None) -> pd.DataFrame:
+                           pension_growth_rate: float = PENSION_GROWTH_DEFAULT) -> pd.DataFrame:
     """
     Projects a Lifetime ISA (LISA) and a pension from the current age to 60.
 
     Args:
         age: Age at next birthday.
         weekly_payments: What you pay in each week from take-home pay (£).
-        growth_rate: Yearly growth for the LISA, and for the pension unless
-            pension_growth_rate is given (0.05 for 5%).
+        growth_rate: Yearly growth for the LISA (0.07 for 7%, the app's
+            default for a stocks-and-shares LISA).
         relief_rate: Pension tax relief rate, your marginal income tax rate
             (0.20 for a basic-rate taxpayer); see pension_relief_rate().
-        pension_growth_rate: Optional separate growth rate for the pension.
-            Defaults to growth_rate, so the comparison is between two
-            products, not two growth rates.
+        pension_growth_rate: Yearly growth for the pension (default 0.04).
+            Set it equal to growth_rate to compare the products alone.
 
     Not modelled: income tax on pension withdrawals or employer
     contributions. One relief rate applies to the full payment.
@@ -27,9 +27,6 @@ def run_savings_projection(age: int, weekly_payments: float, growth_rate: float,
     Returns:
         A pandas DataFrame with 'Age', 'LISA Value' and 'Pension Value'.
     """
-    if pension_growth_rate is None:
-        pension_growth_rate = growth_rate
-
     lisa_years_contrib = 51 - age
     if lisa_years_contrib <= 0:
         return pd.DataFrame({'Age': [], 'LISA Value': [], 'Pension Value': []})
