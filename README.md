@@ -1,38 +1,47 @@
-# UK Tax & Savings Calculator 💷
+# UK Tax and Savings Calculator
 
-A comprehensive Streamlit-based web application for calculating UK income tax, National Insurance contributions, and projecting long-term savings growth comparing Lifetime ISAs (LISA) vs. workplace pensions.
+A Streamlit web app that works out UK income tax and National Insurance, and projects a Lifetime ISA (LISA) against a workplace pension from your current age to 60.
 
-![Python](https://img.shields.io/badge/python-3.8+-blue.svg)
+![Python](https://img.shields.io/badge/python-3.11-blue.svg)
 ![Streamlit](https://img.shields.io/badge/streamlit-1.29.0-red.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
 ---
 
-## 📊 Key Finding: Are You Leaving £419,000 on the Table?
+## Key finding: for a basic-rate taxpayer, both start level
 
-> **TLDR** — For UK professionals contributing £4,000/year over a full career, choosing the wrong savings vehicle isn't a small optimisation problem. The data shows a **112.8% (£419,067) difference in ROI** between a LISA and a Pension under the right conditions.
+> **In short:** for a basic-rate taxpayer, every £1 paid in gets the same 25% added either way: the LISA's 25% government bonus, or 20% pension tax relief (£80 paid in becomes £100). With the same growth and no fees, the two pots are the same at 60. What separates them is everything else: fees, tax on pension withdrawals and employer contributions.
 
-![Project Impact Dashboard](assets/impact_dashboard.png)
+The model's run for a basic-rate taxpayer (£30,000 a year), aged 25, paying £4,000 a year until 50, with 4% growth a year for both:
 
-Most comparisons of LISA vs. Pension rely on simplified assumptions or incomplete modelling. This project takes a different approach: a **reproducible, data-driven experiment** built in Python that models both vehicles end-to-end — including UK tax bands, NI contributions, government bonus mechanics, compound growth, and management fees — then projects outcomes from your current age to 60.
+- **LISA:** £240,471 at 60.
+- **Pension:** £308,231 at 60, £67,760 ahead.
+- **Why the gap:** the model charges a 1% yearly fee on the LISA and none on the pension. Without that fee, both reach £308,231.
+- **Left out:** income tax on pension withdrawals (25% tax-free, the rest taxed at your rate in retirement) would narrow the gap, and an employer's pension contributions would widen it.
 
-The experiment used:
-- **£4,000/year** contributions (LISA annual cap, maximising the government bonus)
-- **Full career horizon** from age 25 to 60
-- **Accurate 2025/26 UK tax rates** including Personal Allowance tapering
-- **Scenario-specific tax relief** applied dynamically to pension contributions
+For higher-rate taxpayers the pension pulls ahead on relief alone: 40% relief adds 67% to each pound paid in, against the LISA's 25% (see the scenarios below). The Streamlit app runs the same model on your own income, age, payments and growth rate.
 
-The result: a LISA outperforms a pension by £419,067 for a basic-rate taxpayer under these conditions — a finding that isn't obvious without modelling the full picture. Want to run it against your own numbers? The Streamlit app lets you plug in your income, age, and contribution rate and see the projections instantly.
+### Correction, December 2026
+
+An earlier version of this README said a LISA comes out £419,067 (112.8%) ahead of a pension. That figure came from growing the LISA faster than the pension's fixed 4% a year, so it measured the gap between two growth rates. The code also let LISA payments go past the £4,000 yearly limit, gave pension relief at the average tax and NI rate instead of the marginal income tax rate, and shrank the basic-rate band for incomes over £100,000. All four are fixed, with tests in `tests/`, and the old figure is withdrawn.
+
+### Assumptions
+
+- **Growth:** the same yearly rate for the LISA and the pension (you set it in the app).
+- **LISA:** payments up to £4,000 a year get the 25% bonus (at most £1,000); anything above £4,000 isn't counted in the LISA. A 1% yearly fee is taken off the LISA.
+- **Pension:** relief at your marginal income tax rate (20%, 40% or 45%), and at least 20%, as relief-at-source schemes add for non-taxpayers. No fee. In the £100,000 to £125,140 taper the real rate is 60%; the model uses 40%.
+- **Both:** payments every year from your next birthday until 50, then growth only until 60. No inflation adjustment.
+- **Not modelled:** tax on pension withdrawals, employer contributions, salary sacrifice, the LISA's 25% early withdrawal charge, and the £3,600 cap on relief for non-taxpayers.
 
 ---
 
-## 🎯 Project Origin & Motivation
+## Why I built it
 
-As a Data Scientist passionate about personal finance management, I'm always honing my data analysis skills to ask the right questions, uncover insights, and create visualizations that drive better decision-making. This project started when I pondered a key financial dilemma: **For long-term savings in the UK, is a Lifetime ISA (LISA) superior due to its tax-free withdrawals, or does a workplace pension win with upfront tax relief?**
+I'm a data scientist with an interest in personal finance. This project started with one question: **For long-term savings in the UK, is a Lifetime ISA (LISA) superior due to its tax-free withdrawals, or does a workplace pension win with upfront tax relief?**
 
-Unable to find clear, data-driven answers online, I decided to build my own predictive model to analyze it.
+I couldn't find a clear answer online, so I built my own model to work it out.
 
-### The Journey: From Excel to Production
+### From Excel to a web app
 
 **1. Research & Data Gathering**
 
@@ -85,11 +94,11 @@ To sharpen my Python skills and make the model dynamic, I migrated everything to
 - **Plotly** for interactive charts
 - **NumPy** for efficient numerical computations
 
-This made the model truly dynamic—users can input their specific parameters:
+This let users put in their own figures:
 - Income level
 - Current age
 - Weekly contributions (e.g., £50 for partial max)
-- Expected LISA interest rate (e.g., 7%)
+- Expected growth rate, used for both accounts (e.g., 5%)
 
 The result: customized projections and interactive visualizations tailored to individual circumstances.
 
@@ -103,11 +112,11 @@ After refining the model and receiving encouragement from my mentor, I built thi
 
 The goal: make this simple yet powerful tool accessible to everyone, not just those familiar with Python or data analysis.
 
-## 📊 Key Findings from the Analysis
+## What the rules mean for each taxpayer
 
-After extensive modeling and scenario testing, here are the data-driven conclusions:
+These follow from the tax rules. The model's own figures are in the example scenarios below.
 
-### 1. Higher-Rate Taxpayers (earning over £50,270)
+### Higher-rate taxpayers (over £50,270)
 **Recommendation**: Balance between LISA and pension contributions
 
 **Why?**
@@ -118,51 +127,52 @@ After extensive modeling and scenario testing, here are the data-driven conclusi
 
 **Example**: A £100 pension contribution only costs you £60 (or even £55 at additional rate)
 
-### 2. Basic-Rate Taxpayers (up to £50,270)
-**Recommendation**: LISAs often outperform
+### Basic-rate taxpayers (up to £50,270)
+**In the model**: the two get the same 25% uplift, so fees and withdrawal tax decide it
 
 **Why?**
-- 25% LISA bonus is comparable to 20% basic-rate pension tax relief
+- The 25% LISA bonus and 20% basic-rate pension relief both turn £80 into £100
 - LISA withdrawals are completely tax-free at 60
 - Pension withdrawals are subject to income tax (25% tax-free, then marginal rate)
 - Greater flexibility with LISA for first-time home purchase
 
 **Example**: £4,000 LISA contribution becomes £5,000 immediately with government bonus
 
-### 3. Additional Insights
+### Other things that matter
 - **Volatility matters**: Stocks-and-shares LISAs can achieve higher returns but come with risk
 - **Time horizon**: The earlier you start, the more compound growth amplifies differences
 - **Tax rate changes**: If you expect your tax rate to drop in retirement, pensions become more attractive
 - **Flexibility**: LISAs offer more liquidity for first-time home purchases (up to £450,000)
 
-## 🎯 Features
+## Features
 
-### Tax Calculation
+### Tax calculation
 - **Accurate UK Tax Bands**: Uses 2025/26 tax rates for England, Wales, and Northern Ireland
 - **Personal Allowance Tapering**: Automatically calculates PA erosion for high earners (£100,000+)
 - **National Insurance**: Includes both primary and secondary NI thresholds
 - **Effective Tax Rate**: Displays your true tax burden as a percentage
 - **Visual Breakdown**: Interactive pie chart showing income distribution
 
-### Savings Projection
+### Savings projection
 - **LISA vs Pension Comparison**: Side-by-side comparison of both savings vehicles
-- **Tax Relief Modeling**: Accurately models pension tax relief at your marginal rate
-- **LISA Government Bonus**: Includes 25% government bonus (up to £1,000/year)
+- **Tax relief**: pension tax relief at your marginal income tax rate (at least 20%)
+- **LISA government bonus**: 25% on up to £4,000 a year, so at most £1,000
+- **Same growth for both**: one growth rate for the LISA and the pension, so the comparison is between the products
 - **Compound Growth**: Projects growth from current age to 60
 - **Interactive Charts**: 
   - Plotly interactive line charts with hover details
   - Seaborn static charts with 5-year interval markers
   - Downloadable CSV data export
 
-### User-Friendly Interface
+### Interface
 - **Responsive Design**: Works on desktop and mobile devices
 - **Real-time Updates**: All calculations update instantly as you adjust inputs
 - **Tabbed Interface**: Organized display of tax analysis, projections, and raw data
 - **Input Validation**: Prevents invalid entries and provides helpful tooltips
 
-## 📈 How It Works
+## How it works
 
-### Tax Calculation Logic
+### Tax calculation logic
 The calculator implements the UK tax system with the following bands (2025/26):
 
 | Income Range | Tax Rate | Notes |
@@ -175,50 +185,52 @@ The calculator implements the UK tax system with the following bands (2025/26):
 **Special Rules:**
 - Personal Allowance reduces by £1 for every £2 earned over £100,000
 - National Insurance: 8% on £12,571-£50,270, then 2% above
-- Completely accurate for England, Wales, and Northern Ireland (Scotland has different rates)
+- The bands apply to taxable income, so the basic-rate band stays £37,700 when the allowance tapers
+- Uses the rates for England, Wales and Northern Ireland (Scotland has its own)
 
-### LISA Calculation
+### LISA calculation
 A Lifetime ISA is designed for first-time homebuyers and retirement savings:
 
 - **Government Bonus**: 25% on contributions up to £4,000/year (max £1,000 bonus)
 - **Contribution Period**: From age 18-50
 - **Growth Period**: Continues growing until age 60
 - **Management Fees**: Assumes 1% annual fee (adjustable in code)
-- **Weekly Contribution Cap**: £76.92/week = £4,000/year for max bonus
+- **Yearly cap**: payments above £4,000 a year (£76.92 a week) are not counted in the LISA
 
 **Formula**: 
 ```
-Year N Value = (Previous Year × (1 + Interest Rate) + Annual Contribution × 1.25) × 0.99
+Year N Value = (Previous Year × (1 + Growth Rate) + min(Annual Contribution, £4,000) × 1.25) × 0.99
 ```
 
-### Pension Calculation
+### Pension calculation
 Workplace pensions benefit from automatic tax relief:
 
-- **Tax Relief**: Contributions receive tax relief at your marginal rate
+- **Tax relief**: at your marginal income tax rate, and at least 20%
   - Basic rate (20%): £80 contribution → £100 in pension
   - Higher rate (40%): £80 contribution → £133.33 effective (via self-assessment)
   - Additional rate (45%): £80 contribution → £145.45 effective
 - **Contribution Period**: From current age to 50
-- **Growth Rate**: Assumes 4% annual growth (conservative estimate)
+- **Growth rate**: the same as the LISA by default
+- **Fees**: none in the model
 - **Access**: Can access from age 55 (increasing to 57 in 2028)
 
 **Formula**:
 ```
-Pension Contribution = Weekly Payment × 52 × (1 / (1 - Tax Rate))
+Pension Contribution = Weekly Payment × 52 / (1 - Relief Rate)
 ```
 
-## 🚀 Installation
+## Installation
 
 ### Prerequisites
-- Python 3.8 or higher
+- Python 3.11 (the version the hosted app uses)
 - pip (Python package manager)
 
-### Setup Instructions
+### Setup
 
 1. **Clone the repository**
 ```bash
-git clone https://github.com/yourusername/uk-tax-savings-calculator.git
-cd uk-tax-savings-calculator
+git clone https://github.com/Mena-Beshara/UK-Tax-and-LISA-vs-Pension-Calculator.git
+cd UK-Tax-and-LISA-vs-Pension-Calculator
 ```
 
 2. **Create a virtual environment** (recommended)
@@ -252,15 +264,15 @@ Open your browser and navigate to:
 http://localhost:8501
 ```
 
-### 🌐 Web Application Access
+### Web app access
 
-**Not familiar with Python?** No problem! I've built a web-based version that's accessible directly through your browser—no installation required.
+**Not familiar with Python?** No problem! I've built a web version that runs in your browser, with nothing to install.
 
 **Contact me for access**: MenaBeshara60@gmail.com
 
 Simply send me an email, and I'll provide you with the link to the hosted application where you can start calculating immediately!
 
-## 📁 Project Structure
+## Project structure
 
 ```
 uk-tax-savings-calculator/
@@ -275,6 +287,7 @@ uk-tax-savings-calculator/
 │   │   └── predict.py           # Savings projection model
 │   ├── dataset.py               # Placeholder for data functions
 │   └── features.py              # Placeholder for feature engineering
+├── tests/                       # pytest tests for the tax and savings logic
 ├── requirements.txt             # Python dependencies
 ├── pyproject.toml              # Project metadata
 ├── setup.cfg                   # Linting configuration
@@ -282,43 +295,44 @@ uk-tax-savings-calculator/
 └── Makefile                    # Build commands (optional)
 ```
 
-## 🎮 Usage Guide
+## Usage guide
 
-### Basic Usage
+### Basic usage
 
 1. **Enter Your Income**: Input your gross annual income in the sidebar
 2. **Set Your Age**: Enter your current age (18-49 for LISA contributions)
 3. **Choose Weekly Contribution**: Decide how much you can save per week
-4. **Set Expected Returns**: Adjust the expected investment growth rate
+4. **Set Expected Growth**: One growth rate, used for both accounts
 5. **Review Results**: Switch between tabs to see tax breakdown, projections, and raw data
 
-### Example Scenarios
+### Example scenarios
+Figures from the model at 60, after the December 2026 fixes.
 
-#### Scenario 1: Basic Rate Taxpayer
+#### Scenario 1: basic-rate taxpayer
 - Income: £35,000
 - Age: 25
 - Weekly Contribution: £50
-- Expected Interest: 5%
+- Expected growth: 5%
 
-**Result**: LISA and pension perform similarly, with LISA having slight edge due to government bonus and tax-free withdrawals.
+**Result**: LISA £196,192, pension £252,663. Both get the same 25% uplift, so the gap is the 1% fee the model charges the LISA. Tax on pension withdrawals, not modelled, would narrow it.
 
-#### Scenario 2: Higher Rate Taxpayer
+#### Scenario 2: higher-rate taxpayer
 - Income: £75,000
 - Age: 30
 - Weekly Contribution: £76.92 (max LISA)
-- Expected Interest: 6%
+- Expected growth: 6%
 
-**Result**: Pension typically outperforms LISA due to 40% tax relief vs 25% LISA bonus. Consider splitting contributions.
+**Result**: LISA £263,609, pension £439,165. 40% relief adds 67% to each pound paid in, against the LISA's 25%.
 
-#### Scenario 3: Additional Rate Taxpayer
+#### Scenario 3: additional-rate taxpayer
 - Income: £150,000
 - Age: 35
 - Weekly Contribution: £100
-- Expected Interest: 7%
+- Expected growth: 7%
 
-**Result**: Pension significantly outperforms LISA (45% tax relief). Max out LISA for diversity, prioritize pension for remainder.
+**Result**: LISA £204,086, pension £467,363. 45% relief, and the LISA only takes the first £4,000 a year of the £5,200 paid in.
 
-### Interpreting Results
+### Reading the results
 
 **Tax Analysis Tab:**
 - Shows your effective tax rate (total deductions as % of income)
@@ -336,15 +350,16 @@ uk-tax-savings-calculator/
 - Useful for detailed financial planning
 - Can import into Excel/Google Sheets for further analysis
 
-## ⚙️ Configuration
+## Configuration
 
-### Modifying Tax Rates
+### Changing tax rates
 Edit `uk_tax_savings/config.py`:
 
 ```python
 # Tax constants (2025/26 UK rates)
 PA = 12570                    # Personal Allowance
-BR_END = 50270               # Basic Rate Band end
+BR_END = 50270               # Basic rate ends here with the full allowance
+BR_BAND = BR_END - PA        # Basic-rate band: £37,700 of taxable income
 HR_TRAP_START = 100000       # Start of PA erosion
 AR_START = 125140            # Additional Rate start
 
@@ -353,29 +368,31 @@ HR_TAX_RATE = 0.40           # Higher Rate: 40%
 AR_TAX_RATE = 0.45           # Additional Rate: 45%
 ```
 
-### Modifying Savings Assumptions
+### Changing savings assumptions
 ```python
-PENSION_GROWTH_RATE = 0.04   # 4% annual growth
+LISA_ANNUAL_CAP = 4000       # Most you can pay into a LISA each year
 LISA_BONUS_FACTOR = 1.25     # 25% government bonus
-FEE_FACTOR = 0.99            # 1% annual management fee
+FEE_FACTOR = 0.99            # 1% yearly fee, LISA only
 ```
 
-## ⚠️ Limitations & Disclaimers
+## Limitations and disclaimers
 
 **IMPORTANT**: This is an illustrative data science tool with limitations. This calculator provides **estimates only** and does not account for:
 
-- ❌ Student loan repayments (Plan 1, 2, 4, or Postgraduate)
-- ❌ Pension salary sacrifice arrangements
-- ❌ Scottish income tax rates (which differ from England/Wales/NI)
-- ❌ Welsh income tax rates (minimal differences)
-- ❌ Marriage allowance transfers
-- ❌ Childcare vouchers or other salary sacrifice schemes
-- ❌ Dividend income tax
-- ❌ Capital gains tax
-- ❌ Inflation adjustments
-- ❌ Future changes in tax policy or rates
-- ❌ Employer pension contributions (beyond tax relief)
-- ❌ LISA withdrawal penalties (25% if withdrawn before 60 for non-qualifying reasons)
+- Student loan repayments (Plan 1, 2, 4, or Postgraduate)
+- Pension salary sacrifice arrangements
+- Scottish income tax rates (which differ from England/Wales/NI)
+- Welsh income tax rates (minimal differences)
+- Marriage allowance transfers
+- Childcare vouchers or other salary sacrifice schemes
+- Dividend income tax
+- Capital gains tax
+- Inflation adjustments
+- Future changes in tax policy or rates
+- Employer pension contributions (beyond tax relief)
+- Income tax on pension withdrawals (25% tax-free, the rest taxed at your rate in retirement), which would favour the LISA
+- Pension fees (the model takes a 1% yearly fee from the LISA only)
+- LISA withdrawal penalties (25% if withdrawn before 60 for non-qualifying reasons)
 
 **Important Notes:**
 - LISA withdrawals before 60 (except for first home purchase or terminal illness) incur a 25% penalty
@@ -383,11 +400,11 @@ FEE_FACTOR = 0.99            # 1% annual management fee
 - Investment returns are not guaranteed and can be negative
 - Past performance does not indicate future results
 
-**⚖️ Legal Disclaimer**: This tool is for educational and planning purposes only. It is NOT financial advice. Always check [GOV.UK](https://www.gov.uk/) for the most current tax information and consult with a qualified financial advisor before making investment decisions. Do your own research.
+**Legal disclaimer**: This tool is for educational and planning purposes only. It is NOT financial advice. Always check [GOV.UK](https://www.gov.uk/) for the most current tax information and consult with a qualified financial advisor before making investment decisions. Do your own research.
 
-## 🛠️ Development
+## Development
 
-### Running Tests
+### Running tests
 ```bash
 # Install development dependencies
 pip install pytest pytest-cov
@@ -396,7 +413,7 @@ pip install pytest pytest-cov
 pytest tests/
 ```
 
-### Code Formatting
+### Code formatting
 ```bash
 # Install black
 pip install black
@@ -414,11 +431,11 @@ pip install flake8
 flake8 uk_tax_savings/
 ```
 
-## 📝 Contributing
+## Contributing
 
 Contributions are welcome! This is a learning project, and I'm eager to collaborate with other data scientists and developers interested in fintech applications.
 
-### How to Contribute
+### How to contribute
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
@@ -426,7 +443,7 @@ Contributions are welcome! This is a learning project, and I'm eager to collabor
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-### Areas for Contribution
+### Areas for contribution
 - Scottish/Welsh tax rate support
 - Student loan repayment calculations
 - Salary sacrifice modeling
@@ -437,9 +454,9 @@ Contributions are welcome! This is a learning project, and I'm eager to collabor
 - Inflation adjustment features
 - API development for programmatic access
 
-## 💬 Let's Connect!
+## Get in touch
 
-I'm passionate about data-driven finance and always looking to connect with like-minded professionals!
+I'd like to hear from anyone working on personal finance or data science.
 
 **Interested in discussing:**
 - LISA vs. Pension strategies
@@ -449,23 +466,23 @@ I'm passionate about data-driven finance and always looking to connect with like
 - Open-source collaboration
 
 **Reach out:**
-- 📧 Email: MenaBeshara60@gmail.com
-- 💼 GitHub: (https://github.com/Mena-Beshara)
-- 🔗 LinkedIn: https://www.linkedin.com/in/menabeshara/
+- Email: MenaBeshara60@gmail.com
+- GitHub: (https://github.com/Mena-Beshara)
+- LinkedIn: https://www.linkedin.com/in/mena-beshara/
 
-**Thoughts on LISA vs. pension? Let's discuss!**
+**Thoughts on LISA vs. pension? Get in touch.**
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
-## 👤 Author
+## Author
 
 **Mena Beshara**
 - Email: MenaBeshara60@gmail.com
-- Role: Data Scientist passionate about personal finance and predictive modeling
+- Role: Data scientist, forecasting and personal finance
 
-## 🙏 Acknowledgments
+## Acknowledgements
 
 - Special thanks to my mentor who encouraged me to publish this project
 - Built with [Streamlit](https://streamlit.io/) - making data science applications accessible
@@ -477,7 +494,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 - Pension data from [PensionBee](https://www.pensionbee.com/)
 - LISA rates from [Moneyfacts](https://moneyfacts.co.uk/)
 
-## 📞 Support & Feedback
+## Support and feedback
 
 If you encounter any issues, have questions, or want to provide feedback:
 
@@ -489,9 +506,9 @@ If you encounter any issues, have questions, or want to provide feedback:
 **Your feedback helps improve this tool for everyone!**
 
 
-## 📚 Additional Resources
+## Further reading
 
-### Official UK Tax & Savings Information
+### Official UK tax and savings information
 - [GOV.UK - Income Tax Rates](https://www.gov.uk/income-tax-rates)
 - [GOV.UK - National Insurance Rates](https://www.gov.uk/national-insurance-rates-letters)
 - [HMRC - Tax Relief on Pensions](https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief)
@@ -506,14 +523,10 @@ If you encounter any issues, have questions, or want to provide feedback:
 - [Pension Wise - Free Guidance](https://www.pensionwise.gov.uk/)
 - [PensionBee - Performance Data](https://www.pensionbee.com/)
 
-### Data Science & Visualization
+### Data science and visualisation
 - [Streamlit Documentation](https://docs.streamlit.io/)
 - [Plotly Python](https://plotly.com/python/)
 - [Seaborn Tutorial](https://seaborn.pydata.org/tutorial.html)
 - [Pandas User Guide](https://pandas.pydata.org/docs/user_guide/index.html)
 
 ---
-
-**Made with ❤️ for better financial planning and data-driven decision making**
-
-*A data science project demonstrating the power of predictive modeling in personal finance*

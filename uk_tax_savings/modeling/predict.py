@@ -1,74 +1,69 @@
-import pandas as pd  
-# FIXED: Changed to absolute import
-from uk_tax_savings.config import PENSION_GROWTH_RATE, LISA_BONUS_FACTOR, WEEKS_IN_YEAR, FEE_FACTOR  
+import pandas as pd
+from uk_tax_savings.config import (
+    LISA_ANNUAL_CAP, LISA_BONUS_FACTOR, WEEKS_IN_YEAR, FEE_FACTOR,
+)
 
-def run_savings_projection(age: int, weekly_payments: float, lisa_interest: float, tax_percentage: float) -> pd.DataFrame:  
-    """  
-    Projects the growth of a Lifetime ISA (LISA) vs. a Pension from the current age to age 60.  
 
-    Args:  
-        age: Current age (assumed next birthday).  
-        weekly_payments: Weekly contribution (£) to the savings vehicle.  
-        lisa_interest: Expected annual interest/growth rate for LISA (0.05 for 5%).  
-        tax_percentage: The effective tax/NI deduction rate from income (used for pension relief).  
+def run_savings_projection(age: int, weekly_payments: float, growth_rate: float,
+                           relief_rate: float,
+                           pension_growth_rate: float | None = None) -> pd.DataFrame:
+    """
+    Projects a Lifetime ISA (LISA) and a pension from the current age to 60.
 
-    Returns:  
-        A pandas DataFrame with 'Age', 'LISA Value', and 'Pension Value'.  
-    """  
-      
-    # Constants moved to config  
-    # (Rest of the original code from savings_model.py remains unchanged)  
-    lisa_years_contrib = 51 - age  
-    if lisa_years_contrib <= 0:  
-        return pd.DataFrame({'Age': [], 'LISA Value': [], 'Pension Value': []})  
+    Args:
+        age: Age at next birthday.
+        weekly_payments: What you pay in each week from take-home pay (£).
+        growth_rate: Yearly growth for the LISA, and for the pension unless
+            pension_growth_rate is given (0.05 for 5%).
+        relief_rate: Pension tax relief rate, your marginal income tax rate
+            (0.20 for a basic-rate taxpayer); see pension_relief_rate().
+        pension_growth_rate: Optional separate growth rate for the pension.
+            Defaults to growth_rate, so the comparison is between two
+            products, not two growth rates.
 
-    additional_years_growth = 10   
+    Not modelled: income tax on pension withdrawals (25% tax-free, the rest
+    taxed at your rate in retirement), which would favour the LISA, and
+    employer pension contributions, which would favour the pension.
 
-    annual_contribution = weekly_payments * WEEKS_IN_YEAR  
-    lisa_1st_year = annual_contribution * LISA_BONUS_FACTOR  
+    Returns:
+        A pandas DataFrame with 'Age', 'LISA Value' and 'Pension Value'.
+    """
+    if pension_growth_rate is None:
+        pension_growth_rate = growth_rate
 
-    if tax_percentage == 0:  
-        pension_1st_year = annual_contribution    
-    else:  
-        pension_1st_year = annual_contribution * (1 / (1 - tax_percentage))  
+    lisa_years_contrib = 51 - age
+    if lisa_years_contrib <= 0:
+        return pd.DataFrame({'Age': [], 'LISA Value': [], 'Pension Value': []})
 
-    lisa_values = [lisa_1st_year]  
-    pension_values = [pension_1st_year]  
+    additional_years_growth = 10
 
-    for i in range(1, lisa_years_contrib):  
-        lisa_annual_contribution = annual_contribution * LISA_BONUS_FACTOR  
-        lisa_new_balance = ((lisa_values[i-1] * (1 + lisa_interest) + lisa_annual_contribution)) * FEE_FACTOR  
-        lisa_values.append(lisa_new_balance)  
-          
-        if tax_percentage == 0:  
-            pension_annual_contribution = annual_contribution  
-        else:  
-            pension_annual_contribution = annual_contribution * (1 / (1 - tax_percentage))  
-              
-        pension_new_balance = pension_values[i-1] * (1 + PENSION_GROWTH_RATE) + pension_annual_contribution  
-        pension_values.append(pension_new_balance)  
+    annual_contribution = weekly_payments * WEEKS_IN_YEAR
+    # LISA payments are capped at £4,000 a year, so the bonus is at most £1,000.
+    lisa_annual_contribution = (min(annual_contribution, LISA_ANNUAL_CAP)
+                                * LISA_BONUS_FACTOR)
+    # Relief at source: at 20% relief, an £80 payment becomes £100.
+    pension_annual_contribution = annual_contribution / (1 - relief_rate)
 
-    lisa_total_50 = lisa_values[-1]  
-    pension_total_50 = pension_values[-1]  
+    lisa_values = [lisa_annual_contribution]
+    pension_values = [pension_annual_contribution]
 
-    lisa_extended_values = [lisa_total_50]  
-    pension_extended_values = [pension_total_50]  
+    for i in range(1, lisa_years_contrib):
+        lisa_values.append(
+            (lisa_values[i - 1] * (1 + growth_rate) + lisa_annual_contribution)
+            * FEE_FACTOR)
+        pension_values.append(
+            pension_values[i - 1] * (1 + pension_growth_rate)
+            + pension_annual_contribution)
 
-    for i in range(1, additional_years_growth + 1):  
-        lisa_new_balance = (lisa_extended_values[i-1] * (1 + lisa_interest)) * FEE_FACTOR  
-        lisa_extended_values.append(lisa_new_balance)  
-          
-        pension_new_balance = pension_extended_values[i-1] * (1 + PENSION_GROWTH_RATE)  
-        pension_extended_values.append(pension_new_balance)  
+    # From 50 to 60: growth only, no new payments.
+    for _ in range(additional_years_growth):
+        lisa_values.append(lisa_values[-1] * (1 + growth_rate) * FEE_FACTOR)
+        pension_values.append(pension_values[-1] * (1 + pension_growth_rate))
 
-    all_lisa_values = lisa_values + lisa_extended_values[1:]  
-    all_pension_values = pension_values + pension_extended_values[1:]  
-    all_years = list(range(age, age + lisa_years_contrib + additional_years_growth))  
+    all_years = list(range(age, age + lisa_years_contrib + additional_years_growth))
 
-    comparison = pd.DataFrame({  
-        'Age': all_years,  
-        'LISA Value': all_lisa_values,  
-        'Pension Value': all_pension_values  
-    })  
-      
-    return comparison
+    return pd.DataFrame({
+        'Age': all_years,
+        'LISA Value': lisa_values,
+        'Pension Value': pension_values,
+    })
