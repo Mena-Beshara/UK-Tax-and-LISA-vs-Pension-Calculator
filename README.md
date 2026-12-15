@@ -19,15 +19,21 @@ The model's run for a basic-rate taxpayer (£30,000 a year), aged 25, paying £4
 - **Why the gap:** the model charges a 1% yearly fee on the LISA and none on the pension. Without that fee, both reach £308,231.
 - **Left out:** income tax on pension withdrawals could narrow the gap, and an employer's pension contributions would widen it.
 
-If the entire contribution qualifies for higher-rate relief, 40% relief adds 67% to each pound paid in, against the LISA's 25% (see the scenarios below). The Streamlit app runs the same model on your own income, age, payments and growth rate.
+With the app's default rates, 7% a year for the LISA (a stocks-and-shares LISA) and 4% for the pension, the same run gives:
+
+- **LISA:** £478,773 at 60, £170,542 ahead.
+- **Pension:** £308,231 at 60.
+- **Why the gap:** the LISA grows 3 points a year faster. At 7% for both, the pension leads: £622,102 against £478,773.
+
+If the entire contribution qualifies for higher-rate relief, 40% relief adds 67% to each pound paid in, against the LISA's 25% (see the scenarios below). The Streamlit app runs the same model on your own income, age, payments and growth rates.
 
 ### Correction, December 2026
 
-An earlier version of this README said a LISA comes out £419,067 (112.8%) ahead of a pension. That figure came from growing the LISA faster than the pension's fixed 4% a year, so it measured the gap between two growth rates. The code also let LISA payments go past the £4,000 yearly limit, gave pension relief at the average tax and NI rate instead of the marginal income tax rate, and shrank the basic-rate band for incomes over £100,000. All four are fixed, with tests in `tests/`, and the old figure is withdrawn.
+An earlier version of this README said a LISA comes out £419,067 (112.8%) ahead of a pension. That figure grew the LISA faster than the pension's fixed 4% a year without saying how much of the gap came from the two growth rates. The code also let LISA payments go past the £4,000 yearly limit, gave pension relief at the average tax and NI rate instead of the marginal income tax rate, and shrank the basic-rate band for incomes over £100,000. The three code errors are fixed, with tests in `tests/`. Both growth rates are now stated and can be changed in the app, and the old figure is withdrawn.
 
 ### Assumptions
 
-- **Growth:** the same yearly rate for the LISA and the pension (you set it in the app).
+- **Growth:** 7% a year for the LISA and 4% for the pension by default. You can set each one in the app.
 - **LISA:** payments up to £4,000 a year get the 25% bonus (at most £1,000); anything above £4,000 isn't counted in the LISA. The first deposit has no fee. Every subsequent year the model deducts 1% after growth and any new deposit.
 - **Pension:** relief at your marginal income tax rate (20%, 40% or 45%), and at least 20%, as relief-at-source schemes add for non-taxpayers. No fee. The model applies one rate even if the payment crosses bands. It uses 40% in the allowance taper and ignores any restored allowance.
 - **Both:** each birthday records the previous year’s 52 payments as one deposit. The last deposit at age 50 represents the year aged 49. Growth then continues until 60. No inflation adjustment.
@@ -98,7 +104,7 @@ This let users put in their own figures:
 - Income level
 - Current age
 - Weekly contributions (e.g., £50 for partial max)
-- Expected growth rate, used for both accounts (e.g., 5%)
+- Expected growth rates for the LISA and the pension (e.g., 7% and 4%)
 
 The result: customized projections and interactive visualizations tailored to individual circumstances.
 
@@ -131,7 +137,7 @@ The balances are before withdrawal tax. Above the LISA cap the pension gets a la
 - **LISA vs Pension Comparison**: Side-by-side comparison of both savings vehicles
 - **Tax relief**: pension tax relief at your marginal income tax rate (at least 20%)
 - **LISA government bonus**: 25% on up to £4,000 a year, so at most £1,000
-- **Same growth for both**: one growth rate for the LISA and the pension, so the comparison is between the products
+- **Separate growth rates**: 7% for the LISA and 4% for the pension by default, each adjustable. Set them equal to compare the products alone
 - **Compound Growth**: Projects growth from current age to 60
 - **Interactive Charts**: 
   - Plotly interactive line charts with hover details
@@ -168,13 +174,19 @@ A Lifetime ISA is designed for first-time homebuyers and retirement savings:
 - **Government Bonus**: 25% on contributions up to £4,000/year (max £1,000 bonus)
 - **Contribution Period**: From age 18-50
 - **Growth Period**: Continues growing until age 60
-- **Management Fees**: Assumes 1% annual fee (adjustable in code)
+- **Growth rate**: 7% a year by default
+- **Management fee** applies to the LISA only. The first deposit is fee-free. In later years the model takes 1% after growth and any new deposit.
 - **Yearly cap**: payments above £4,000 a year (£76.92 a week) are not counted in the LISA
 
-**Formula**: 
+**LISA balance at each birthday**
 ```
-Year N Value = (Previous Year × (1 + Growth Rate) + min(Annual Contribution, £4,000) × 1.25) × 0.99
+Annual deposit = min(Weekly payment × 52, £4,000) × 1.25
+First birthday in the projection = Annual deposit
+Later birthdays through age 50 = (Previous balance × (1 + Growth rate) + Annual deposit) × 0.99
+Ages 51 to 60 = Previous balance × (1 + Growth rate) × 0.99
 ```
+
+At £4,000 a year the opening balance is £5,000. With 7% growth and another £5,000 deposit, the next balance is (£5,000 × 1.07 + £5,000) × 0.99 = £10,246.50.
 
 ### Pension calculation
 Workplace pensions benefit from automatic tax relief:
@@ -184,7 +196,7 @@ Workplace pensions benefit from automatic tax relief:
   - Higher rate (40%): £80 contribution → £133.33 effective (via self-assessment)
   - Additional rate (45%): £80 contribution → £145.45 effective
 - **Contribution Period**: From current age to 50
-- **Growth rate**: the same as the LISA by default
+- **Growth rate**: 4% a year by default, set separately from the LISA
 - **Fees**: none in the model
 - **Access**: Can access from age 55 (increasing to 57 in 2028)
 
@@ -276,11 +288,11 @@ uk-tax-savings-calculator/
 1. **Enter Your Income**: Input your gross annual income in the sidebar
 2. **Set Your Age**: Enter your current age (18-49 for LISA contributions)
 3. **Choose Weekly Contribution**: Decide how much you can save per week
-4. **Set Expected Growth**: One growth rate, used for both accounts
+4. **Set Expected Growth**: one rate for the LISA (default 7%) and one for the pension (default 4%)
 5. **Review Results**: Switch between tabs to see tax breakdown, projections, and raw data
 
 ### Example scenarios
-Figures from the model at 60, after the December 2026 fixes.
+Figures from the model at 60, after the December 2026 fixes. Each scenario uses the same growth rate for both accounts.
 
 #### Scenario 1: basic-rate taxpayer
 - Income: £35,000
@@ -347,6 +359,8 @@ AR_TAX_RATE = 0.45           # Additional Rate: 45%
 LISA_ANNUAL_CAP = 4000       # Most you can pay into a LISA each year
 LISA_BONUS_FACTOR = 1.25     # 25% government bonus
 FEE_FACTOR = 0.99            # 1% yearly fee, LISA only
+LISA_GROWTH_DEFAULT = 0.07   # Default LISA growth
+PENSION_GROWTH_DEFAULT = 0.04  # Default pension growth
 ```
 
 ## Limitations and disclaimers

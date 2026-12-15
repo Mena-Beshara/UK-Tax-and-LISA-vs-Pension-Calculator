@@ -17,3 +17,5 @@ LISA_ANNUAL_CAP = 4000  # Most you can pay into a LISA each year
 LISA_BONUS_FACTOR = 1.25  # 25% government bonus, so at most £1,000 a year
 WEEKS_IN_YEAR = 52
 FEE_FACTOR = 0.99  # 1% yearly fee, applied to the LISA only
+LISA_GROWTH_DEFAULT = 0.07  # Default yearly growth for a stocks-and-shares LISA
+PENSION_GROWTH_DEFAULT = 0.04  # Default yearly growth for the pension

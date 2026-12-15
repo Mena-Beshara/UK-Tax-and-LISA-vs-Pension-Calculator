@@ -15,7 +15,9 @@ import pandas as pd
 
 # Now import the modular components with correct path
 from uk_tax_savings.tax_calculator import calculate_tax_and_ni, pension_relief_rate
-from uk_tax_savings.config import LISA_ANNUAL_CAP
+from uk_tax_savings.config import (
+    LISA_ANNUAL_CAP, LISA_GROWTH_DEFAULT, PENSION_GROWTH_DEFAULT,
+)
 from uk_tax_savings.modeling.predict import run_savings_projection  
 from uk_tax_savings.plots import (  
     display_tax_analysis,   
@@ -64,15 +66,24 @@ try:
         step=10.0  
     )  
       
-    lisa_interest_input = st.sidebar.number_input(  
-        "Expected growth, both accounts (yearly %)",
-        help="The same growth for the LISA and the pension, so the "
-             "comparison is between the products, not two growth rates.",
-        min_value=0.0,   
-        value=5.0,   
-        step=0.5  
-    )  
-    growth_rate = lisa_interest_input / 100
+    st.sidebar.subheader("Growth rates")
+    lisa_growth_input = st.sidebar.number_input(
+        "LISA growth (yearly %)",
+        help="Default 7%, for a stocks-and-shares LISA. The model takes "
+             "its 1% yearly fee separately.",
+        min_value=0.0,
+        value=round(LISA_GROWTH_DEFAULT * 100, 2),
+        step=0.5
+    )
+    pension_growth_input = st.sidebar.number_input(
+        "Pension growth (yearly %)",
+        help="Default 4%. The model charges no fee on the pension.",
+        min_value=0.0,
+        value=round(PENSION_GROWTH_DEFAULT * 100, 2),
+        step=0.5
+    )
+    growth_rate = lisa_growth_input / 100
+    pension_growth_rate = pension_growth_input / 100
 
 except Exception as e:  
     st.error(f"Error in input values: {e}")  
@@ -90,7 +101,12 @@ comparison_df = run_savings_projection(
     weekly_payments=weekly_payments,  
     growth_rate=growth_rate,
     relief_rate=pension_relief_rate(income_pre_tax),
+    pension_growth_rate=pension_growth_rate,
 )
+if growth_rate != pension_growth_rate:
+    st.caption(f"The LISA grows at {growth_rate:.1%} a year and the pension at "
+               f"{pension_growth_rate:.1%}, so part of the gap comes from the growth "
+               "rates. Set them equal to compare the two products alone.")
 st.caption("The model charges 1% a year on the LISA only, starting after the first deposit. "
            "It applies one pension relief rate to the whole payment and assumes all relief is reinvested. "
            "This can overstate the pension if payments cross tax bands or exceed relief limits.")
